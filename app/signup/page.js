@@ -11,7 +11,7 @@ export default function SignupPage() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
-  conconst [accountType, setAccountType] = useState("");
+  const [accountType, setAccountType] = useState("");
 
 useEffect(() => {
   const type = new URLSearchParams(window.location.search).get("type");
