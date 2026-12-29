@@ -5,19 +5,21 @@ import { useState, useEffect } from "react";
 import { supabase } from "../../lib/supabaseClient";
 
 export default function SignupPage() {
-  const [accountType, setAccountType] = useState(() => {
-  if (typeof window !== "undefined") {
-    const type = new URLSearchParams(window.location.search).get("type");
-    return type === "customer" || type === "tradesperson" ? type : "";
-  }
-  return "";
-});
+  
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
+  conconst [accountType, setAccountType] = useState("");
+
+useEffect(() => {
+  const type = new URLSearchParams(window.location.search).get("type");
+
+  if (type === "customer" || type === "tradesperson") {
+    setAccountType(type);
+  }
+}, []);st [loading, setLoading] = useState(false);
 
   async function handleSignup(e) {
     e.preventDefault();
