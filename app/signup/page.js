@@ -19,7 +19,7 @@ useEffect(() => {
   if (type === "customer" || type === "tradesperson") {
     setAccountType(type);
   }
-}}, []);
+}, []);
 
 const [loading, setLoading] = useState(false);
 
