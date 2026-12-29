@@ -28,7 +28,7 @@ export default function Home() {
       </p>
 
       <div style={{marginTop: "40px"}}>
-        <a href="/signup?type=customer" style={{
+        <a href="/signup" style={{
           background: "#168BFF",
           color: "white",
           padding: "16px 28px",
