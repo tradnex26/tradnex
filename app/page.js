@@ -28,7 +28,7 @@ export default function Home() {
       </p>
 
       <div style={{marginTop: "40px"}}>
-        <a href="#" style={{
+        <a href="/signup?type=customer" style={{
           background: "#168BFF",
           color: "white",
           padding: "16px 28px",
@@ -40,7 +40,7 @@ export default function Home() {
           Find a Tradesperson
         </a>
 
-        <a href="/signup?type=customer" style={{
+        <a href="/signup?type=tradesperson" style={{
           background: "#17243A",
           color: "white",
           padding: "16px 28px",
