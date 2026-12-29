@@ -19,7 +19,9 @@ useEffect(() => {
   if (type === "customer" || type === "tradesperson") {
     setAccountType(type);
   }
-}, []);st [loading, setLoading] = useState(false);
+}}, []);
+
+const [loading, setLoading] = useState(false);
 
   async function handleSignup(e) {
     e.preventDefault();
