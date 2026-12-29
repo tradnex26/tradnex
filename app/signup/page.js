@@ -25,7 +25,7 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.auth.signUp({
+      const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -39,24 +39,8 @@ export default function SignupPage() {
 
       if (error) throw error;
 
-      if (data.session && data.user) {
-        const { error: profileError } = await supabase
-          .from("profiles")
-          .upsert({
-            id: data.user.id,
-            full_name: fullName,
-            email,
-            phone,
-            account_type: accountType
-          });
-
-        if (profileError) throw profileError;
-      }
-
       setMessage(
-        data.session
-          ? "Your account has been created successfully!"
-          : "Registration started! Please check your email to confirm your account."
+        "Registration successful! Please check your email to confirm your account."
       );
     } catch (error) {
       setMessage(error.message || "Something went wrong. Please try again.");
@@ -97,10 +81,7 @@ export default function SignupPage() {
 
       <p>Work finds its way.</p>
 
-      <h2 style={{ marginTop: "35px" }}>
-        Create your account
-      </h2>
-
+      <h2 style={{ marginTop: "35px" }}>Create your account</h2>
       <p>Choose how you want to use TRADNEX.</p>
 
       <form
@@ -198,5 +179,4 @@ export default function SignupPage() {
     </main>
   );
 }
-
 
