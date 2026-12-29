@@ -1,11 +1,17 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "../../lib/supabaseClient";
 
 export default function SignupPage() {
-  const [accountType, setAccountType] = useState("");
+  const [accountType, setAccountType] = useState(() => {
+  if (typeof window !== "undefined") {
+    const type = new URLSearchParams(window.location.search).get("type");
+    return type === "customer" || type === "tradesperson" ? type : "";
+  }
+  return "";
+});
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
