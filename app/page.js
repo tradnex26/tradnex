@@ -40,7 +40,7 @@ export default function Home() {
           Find a Tradesperson
         </a>
 
-        <a href="#" style={{
+        <a href="/signup?type=customer" style={{
           background: "#17243A",
           color: "white",
           padding: "16px 28px",
