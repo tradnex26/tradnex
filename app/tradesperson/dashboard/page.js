@@ -43,7 +43,8 @@ export default function TradespersonDashboard() {
           )
         `)
         
-.eq("tradesperson", user.id)
+
+.eq("tradesperson_id", user.id)
 
         .order("created_at", { ascending: false });
 
