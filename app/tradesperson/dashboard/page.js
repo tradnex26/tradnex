@@ -28,20 +28,9 @@ export default function TradespersonDashboard() {
 
       const { data: leadsData, error: leadsError } = await supabase
         .from("leads")
-        .select(`
-          id,
-          status,
-          created_at,
-          jobs (
-            id,
-            title,
-            description,
-            trade_id,
-            postcode,
-            location,
-            created_at
-          )
-        `)
+        
+.select("id, job_id, tradesperson_id, status, created_at")
+
         
 
 .eq("tradesperson_id", user.id)
