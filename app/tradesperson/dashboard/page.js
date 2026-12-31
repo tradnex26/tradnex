@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabaseClient";
 
 export default function TradespersonDashboard() {
+  const [leads, setLeads] = useState([]);
   const [debugUserId, setDebugUserId] = useState("");
   const [responses, setResponses] = useState([]);
   const [messages, setMessages] = useState({});
@@ -19,7 +20,9 @@ export default function TradespersonDashboard() {
         data: { user },
         error: authError,
       } = await supabase.auth.getUser();
-setDebugUserId(user?.id || "No user found");
+
+      setDebugUserId(user?.id || "No user found");
+
       if (authError || !user) {
         setError("Please sign in to view your dashboard.");
         setLoading(false);
@@ -28,13 +31,23 @@ setDebugUserId(user?.id || "No user found");
 
       const { data: leadsData, error: leadsError } = await supabase
         .from("leads")
-        
-.select("id, job_id, tradesperson_id, status, created_at")
-
-        
-
-.eq("tradesperson_id", user.id)
-
+        .select(`
+          id,
+          job_id,
+          tradesperson_id,
+          status,
+          created_at,
+          jobs (
+            id,
+            title,
+            description,
+            trade_id,
+            postcode,
+            location,
+            created_at
+          )
+        `)
+        .eq("tradesperson_id", user.id)
         .order("created_at", { ascending: false });
 
       if (leadsError) {
@@ -81,6 +94,11 @@ setDebugUserId(user?.id || "No user found");
       return;
     }
 
+    if (!lead.jobs?.id) {
+      setError("Job details could not be loaded. Please try again.");
+      return;
+    }
+
     setError("");
     setSuccess("");
     setSubmittingId(lead.id);
@@ -122,6 +140,10 @@ setDebugUserId(user?.id || "No user found");
 
       <h2>Tradesperson Dashboard</h2>
       <p>Welcome to your TRADNEX workspace.</p>
+
+      <p style={{ fontSize: "12px", color: "#9CAFC8" }}>
+        Diagnostic account ID: {debugUserId}
+      </p>
 
       <section style={{
         marginTop: "35px",
