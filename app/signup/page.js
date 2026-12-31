@@ -5,23 +5,34 @@ import { useState, useEffect } from "react";
 import { supabase } from "../../lib/supabaseClient";
 
 export default function SignupPage() {
-  
+  const [mode, setMode] = useState("signup");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
   const [accountType, setAccountType] = useState("");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-useEffect(() => {
-  const type = new URLSearchParams(window.location.search).get("type");
+  useEffect(() => {
+    const type = new URLSearchParams(window.location.search).get("type");
 
-  if (type === "customer" || type === "tradesperson") {
-    setAccountType(type);
-  }
-}, []);
+    if (type === "customer" || type === "tradesperson") {
+      setAccountType(type);
+    }
+  }, []);
 
-const [loading, setLoading] = useState(false);
+  const inputStyle = {
+    width: "100%",
+    padding: "15px",
+    marginBottom: "15px",
+    background: "#17243A",
+    color: "white",
+    border: "1px solid #168BFF",
+    borderRadius: "8px",
+    fontSize: "16px",
+    boxSizing: "border-box",
+  };
 
   async function handleSignup(e) {
     e.preventDefault();
@@ -42,9 +53,9 @@ const [loading, setLoading] = useState(false);
           data: {
             full_name: fullName,
             phone,
-            account_type: accountType
-          }
-        }
+            account_type: accountType,
+          },
+        },
       });
 
       if (error) throw error;
@@ -53,23 +64,47 @@ const [loading, setLoading] = useState(false);
         "Registration successful! Please check your email to confirm your account."
       );
     } catch (error) {
-      setMessage(error.message || "Something went wrong. Please try again.");
+      setMessage(error.message || "Registration failed. Please try again.");
     } finally {
       setLoading(false);
     }
   }
 
-  const inputStyle = {
-    width: "100%",
-    padding: "15px",
-    marginBottom: "15px",
-    background: "#17243A",
-    color: "white",
-    border: "1px solid #168BFF",
-    borderRadius: "8px",
-    fontSize: "16px",
-    boxSizing: "border-box"
-  };
+  async function handleLogin(e) {
+    e.preventDefault();
+    setMessage("");
+    setLoading(true);
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) throw error;
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("account_type")
+        .eq("id", data.user.id)
+        .single();
+
+      if (profileError) throw profileError;
+
+      if (profile.account_type === "customer") {
+        window.location.href = "/customer/dashboard";
+      } else if (profile.account_type === "tradesperson") {
+        window.location.href = "/tradesperson/dashboard";
+      } else {
+        await supabase.auth.signOut();
+        setMessage("Your account type could not be identified. Please contact support.");
+      }
+    } catch (error) {
+      setMessage(error.message || "Sign-in failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <main style={{
@@ -78,115 +113,162 @@ const [loading, setLoading] = useState(false);
       color: "white",
       fontFamily: "Arial, sans-serif",
       padding: "40px 20px",
-      textAlign: "center"
+      textAlign: "center",
     }}>
       <h1 style={{
         color: "#168BFF",
         fontSize: "42px",
         fontWeight: "900",
-        letterSpacing: "3px"
+        letterSpacing: "3px",
       }}>
         TRADNEX
       </h1>
 
       <p>Work finds its way.</p>
 
-      <h2 style={{ marginTop: "35px" }}>Create your account</h2>
-      <p>Choose how you want to use TRADNEX.</p>
-
-      <form
-        onSubmit={handleSignup}
-        style={{ maxWidth: "420px", margin: "30px auto" }}
-      >
+      <div style={{
+        maxWidth: "420px",
+        margin: "30px auto",
+      }}>
         <button
           type="button"
-          onClick={() => setAccountType("customer")}
+          onClick={() => {
+            setMode("signup");
+            setMessage("");
+          }}
           style={{
             ...inputStyle,
-            background: accountType === "customer" ? "#168BFF" : "#17243A",
-            cursor: "pointer"
+            width: "48%",
+            background: mode === "signup" ? "#168BFF" : "#17243A",
+            cursor: "pointer",
           }}
         >
-          Find a Tradesperson
-          <br />
-          <small>I'm a Customer</small>
+          Create Account
         </button>
 
         <button
           type="button"
-          onClick={() => setAccountType("tradesperson")}
+          onClick={() => {
+            setMode("login");
+            setMessage("");
+          }}
           style={{
             ...inputStyle,
-            background: accountType === "tradesperson" ? "#168BFF" : "#17243A",
-            cursor: "pointer"
+            width: "48%",
+            marginLeft: "4%",
+            background: mode === "login" ? "#168BFF" : "#17243A",
+            cursor: "pointer",
           }}
         >
-          Find Work
-          <br />
-          <small>I'm a Tradesperson</small>
+          Sign In
         </button>
 
-        <input
-          style={inputStyle}
-          placeholder="Full name"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          required
-        />
+        <h2>
+          {mode === "signup" ? "Create your account" : "Welcome back"}
+        </h2>
 
-        <input
-          style={inputStyle}
-          type="email"
-          placeholder="Email address"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
+        <form onSubmit={mode === "signup" ? handleSignup : handleLogin}>
+          {mode === "signup" && (
+            <>
+              <p>Choose how you want to use TRADNEX.</p>
 
-        <input
-          style={inputStyle}
-          type="tel"
-          placeholder="Phone number"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          required
-        />
+              <button
+                type="button"
+                onClick={() => setAccountType("customer")}
+                style={{
+                  ...inputStyle,
+                  background: accountType === "customer" ? "#168BFF" : "#17243A",
+                  cursor: "pointer",
+                }}
+              >
+                Find a Tradesperson
+                <br />
+                <small>I'm a Customer</small>
+              </button>
 
-        <input
-          style={inputStyle}
-          type="password"
-          placeholder="Create password (at least 6 characters)"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          minLength={6}
-          required
-        />
+              <button
+                type="button"
+                onClick={() => setAccountType("tradesperson")}
+                style={{
+                  ...inputStyle,
+                  background: accountType === "tradesperson" ? "#168BFF" : "#17243A",
+                  cursor: "pointer",
+                }}
+              >
+                Find Work
+                <br />
+                <small>I'm a Tradesperson</small>
+              </button>
 
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            width: "100%",
-            padding: "17px",
-            background: "#168BFF",
-            color: "white",
-            border: "none",
-            borderRadius: "8px",
-            fontSize: "18px",
-            fontWeight: "bold",
-            cursor: "pointer"
-          }}
-        >
-          {loading ? "Creating account..." : "Create Account"}
-        </button>
+              <input
+                style={inputStyle}
+                placeholder="Full name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+              />
 
-        {message && (
-          <p style={{ color: "#168BFF", marginTop: "20px" }}>
-            {message}
-          </p>
-        )}
-      </form>
+              <input
+                style={inputStyle}
+                type="tel"
+                placeholder="Phone number"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+              />
+            </>
+          )}
+
+          <input
+            style={inputStyle}
+            type="email"
+            placeholder="Email address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+
+          <input
+            style={inputStyle}
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            minLength={6}
+            required
+          />
+
+          <button
+            type="submit"
+            disabled={loading}
+            style={{
+              width: "100%",
+              padding: "17px",
+              background: "#168BFF",
+              color: "white",
+              border: "none",
+              borderRadius: "8px",
+              fontSize: "18px",
+              fontWeight: "bold",
+              cursor: "pointer",
+            }}
+          >
+            {loading
+              ? "Please wait..."
+              : mode === "signup"
+                ? "Create Account"
+                : "Sign In"}
+          </button>
+
+          {message && (
+            <p style={{ color: "#168BFF", marginTop: "20px" }}>
+              {message}
+            </p>
+          )}
+        </form>
+      </div>
     </main>
   );
 }
+
 
