@@ -6,11 +6,15 @@ import { supabase } from "../../../lib/supabaseClient";
 
 export default function TradespersonDashboard() {
   const [leads, setLeads] = useState([]);
+  const [responses, setResponses] = useState([]);
+  const [messages, setMessages] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [submittingId, setSubmittingId] = useState("");
 
   useEffect(() => {
-    async function loadLeads() {
+    async function loadDashboard() {
       const {
         data: { user },
         error: authError,
@@ -22,7 +26,7 @@ export default function TradespersonDashboard() {
         return;
       }
 
-      const { data, error: leadsError } = await supabase
+      const { data: leadsData, error: leadsError } = await supabase
         .from("leads")
         .select(`
           id,
@@ -43,15 +47,75 @@ export default function TradespersonDashboard() {
 
       if (leadsError) {
         setError(leadsError.message);
-      } else {
-        setLeads(data || []);
+        setLoading(false);
+        return;
       }
 
+      const { data: responsesData, error: responsesError } =
+        await supabase
+          .from("job_responses")
+          .select("id, job_id, message, status, created_at")
+          .eq("tradesperson_id", user.id)
+          .order("created_at", { ascending: false });
+
+      if (responsesError) {
+        setError(responsesError.message);
+      } else {
+        setResponses(responsesData || []);
+      }
+
+      setLeads(leadsData || []);
       setLoading(false);
     }
 
-    loadLeads();
+    loadDashboard();
   }, []);
+
+  async function submitResponse(lead) {
+    const message = messages[lead.id]?.trim();
+
+    if (!message) {
+      setError("Please enter a message before responding.");
+      return;
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      setError("Please sign in again before responding.");
+      return;
+    }
+
+    setError("");
+    setSuccess("");
+    setSubmittingId(lead.id);
+
+    const { data, error: responseError } = await supabase
+      .from("job_responses")
+      .insert({
+        job_id: lead.jobs.id,
+        tradesperson_id: user.id,
+        message: message,
+      })
+      .select("id, job_id, message, status, created_at")
+      .single();
+
+    if (responseError) {
+      setError(responseError.message);
+    } else {
+      setResponses((previous) => [data, ...previous]);
+      setMessages((previous) => ({
+        ...previous,
+        [lead.id]: "",
+      }));
+      setSuccess("Your response has been submitted successfully!");
+    }
+
+    setSubmittingId("");
+  }
 
   return (
     <main style={{
@@ -79,25 +143,82 @@ export default function TradespersonDashboard() {
 
         {error && <p style={{ color: "#FF7777" }}>{error}</p>}
 
+        {success && <p style={{ color: "#55DD99" }}>{success}</p>}
+
         {!loading && !error && leads.length === 0 && (
           <p>No matched jobs yet. New opportunities will appear here.</p>
         )}
 
-        {leads.map((lead) => (
-          <article key={lead.id} style={{
-            padding: "18px",
-            marginTop: "15px",
-            background: "#080D18",
-            borderRadius: "10px",
-            border: "1px solid #263750",
-          }}>
-            <h3>{lead.jobs?.title || "Job details unavailable"}</h3>
-            <p>{lead.jobs?.description}</p>
-            <p>Location: {lead.jobs?.location || "Not specified"}</p>
-            <p>Postcode: {lead.jobs?.postcode || "Not specified"}</p>
-            <p>Lead status: {lead.status}</p>
-          </article>
-        ))}
+        {leads.map((lead) => {
+          const alreadyResponded = responses.some(
+            (response) => response.job_id === lead.jobs?.id
+          );
+
+          return (
+            <article key={lead.id} style={{
+              padding: "18px",
+              marginTop: "15px",
+              background: "#080D18",
+              borderRadius: "10px",
+              border: "1px solid #263750",
+            }}>
+              <h3>{lead.jobs?.title || "Job details unavailable"}</h3>
+              <p>{lead.jobs?.description}</p>
+              <p>Location: {lead.jobs?.location || "Not specified"}</p>
+              <p>Postcode: {lead.jobs?.postcode || "Not specified"}</p>
+              <p>Lead status: {lead.status}</p>
+
+              {alreadyResponded ? (
+                <p style={{ color: "#55DD99" }}>
+                  You have already responded to this job.
+                </p>
+              ) : (
+                <>
+                  <textarea
+                    value={messages[lead.id] || ""}
+                    onChange={(event) =>
+                      setMessages((previous) => ({
+                        ...previous,
+                        [lead.id]: event.target.value,
+                      }))
+                    }
+                    placeholder="Introduce yourself and explain why you're suitable for this job..."
+                    rows={4}
+                    style={{
+                      width: "100%",
+                      marginTop: "15px",
+                      padding: "12px",
+                      borderRadius: "8px",
+                      background: "#111B2D",
+                      color: "white",
+                      border: "1px solid #263750",
+                      boxSizing: "border-box",
+                    }}
+                  />
+
+                  <button
+                    onClick={() => submitResponse(lead)}
+                    disabled={submittingId === lead.id}
+                    style={{
+                      marginTop: "12px",
+                      padding: "12px 20px",
+                      background: "#168BFF",
+                      color: "white",
+                      border: "none",
+                      borderRadius: "8px",
+                      cursor: "pointer",
+                      fontWeight: "bold",
+                    }}
+                  >
+                    {submittingId === lead.id
+                      ? "Submitting..."
+                      : "Respond to Job"}
+                  </button>
+                </>
+              )}
+            </article>
+          );
+        })}
       </section>
 
       <section style={{
@@ -107,7 +228,22 @@ export default function TradespersonDashboard() {
         borderRadius: "12px",
       }}>
         <h3>My Responses</h3>
-        <p>Your job responses will appear here.</p>
+
+        {responses.length === 0 ? (
+          <p>Your job responses will appear here.</p>
+        ) : (
+          responses.map((response) => (
+            <article key={response.id} style={{
+              padding: "15px",
+              marginTop: "12px",
+              background: "#080D18",
+              borderRadius: "8px",
+            }}>
+              <p>{response.message}</p>
+              <p>Response status: {response.status || "Submitted"}</p>
+            </article>
+          ))
+        )}
       </section>
 
       <section style={{
@@ -122,6 +258,3 @@ export default function TradespersonDashboard() {
     </main>
   );
 }
-
-
-      
