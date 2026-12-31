@@ -59,7 +59,18 @@ export default function TradespersonDashboard() {
       const { data: responsesData, error: responsesError } =
         await supabase
           .from("job_responses")
-          .select("id, job_id, message, status, created_at")
+          .select(`
+            id,
+            job_id,
+            message,
+            status,
+            created_at,
+            jobs (
+              title,
+              location,
+              postcode
+            )
+          `)
           .eq("tradesperson_id", user.id)
           .order("created_at", { ascending: false });
 
@@ -252,9 +263,18 @@ export default function TradespersonDashboard() {
               marginTop: "12px",
               background: "#080D18",
               borderRadius: "8px",
+              border: "1px solid #263750",
             }}>
+              <h4>
+                {response.jobs?.title || "Job details unavailable"}
+              </h4>
+              <p>Location: {response.jobs?.location || "Not specified"}</p>
+              <p>Postcode: {response.jobs?.postcode || "Not specified"}</p>
+              <p><strong>Your message:</strong></p>
               <p>{response.message}</p>
-              <p>Response status: {response.status || "Submitted"}</p>
+              <p>
+                Response status: {response.status || "Submitted"}
+              </p>
             </article>
           ))
         )}
